@@ -1,12 +1,13 @@
+//Holds app state, checks inputs and error handling, routs the screens
 import { useState } from 'react';
 import { searchPlaces } from './search.js';
 import SearchForm from './components/SearchForm.jsx';
 import ResultsView from './components/ResultsView.jsx';
 
-const MIN_PLACES = 3; // FR-04 / UC-01 A3: fewer than this is "too few"
+const MIN_PLACES = 3; // fewer than this is "too few"
 const EMPTY = { addressA: '', addressB: '', category: 'coffee', measure: 'minutes' };
 
-// Addresses and results live in React state only: no localStorage, no URL (ADR-03, QR-02).
+// Addresses and results live in React state only: no localStorage, no URL 
 export default function App() {
   const [page, setPage] = useState('home');
   const [form, setForm] = useState(EMPTY);
@@ -22,7 +23,7 @@ export default function App() {
   }
 
   // `overrides` lets the results screen change the category. The new values are
-  // kept only if the search works, so a failure leaves the old results (UC-02 A1/A2).
+  // kept only if the search works, so a failure leaves the old results 
   async function search(overrides = {}) {
     const next = { ...form, ...overrides };
     const keep = page === 'results' ? ' Your previous results are still shown.' : '';

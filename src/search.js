@@ -8,7 +8,7 @@
 //           | 'NO_PLACES' | 'PROVIDER_FAILURE'
 
 const USE_MOCK = 'true'; // npm: VITE_USE_MOCK=true npm run dev
-const TIMEOUT_MS = 6000; // QAS-03
+const TIMEOUT_MS = 6000; 
 
 const fail = (code, field = null) => Object.assign(new Error(code), { code, field });
 
@@ -34,12 +34,15 @@ export async function searchPlaces(params) {
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw fail(data?.code ?? 'PROVIDER_FAILURE', data?.field ?? null);
 
-  // ADR-04: never show a place that is missing a travel figure.
+  // Never show a place that is missing a travel figure.
   const places = (data.places ?? []).filter((p) =>
     [p.a?.minutes, p.a?.miles, p.b?.minutes, p.b?.miles].every(Number.isFinite),
   );
   return { starts: data.starts ?? {}, places };
 }
+
+
+
 // ---- sample data, used only with VITE_USE_MOCK=true ----------------------
 // Address containing "nowhere" -> not found, "fail" -> provider failure,
 // "empty" -> no places, identical addresses -> same location.

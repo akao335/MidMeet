@@ -1,3 +1,4 @@
+//Home screen
 import { Choice, CATEGORIES, MEASURES, Logo, PersonMark } from './Bits.jsx';
 
 function AddressField({ person, value, onChange, error, disabled }) {
@@ -17,7 +18,7 @@ function AddressField({ person, value, onChange, error, disabled }) {
   );
 }
 
-// The whole home screen: header, intro, and the search card (UC-01).
+// The whole home screen: header, intro, and the search card 
 export default function SearchForm({ form, setField, errors, notice, loading, onSearch }) {
   return (
     <div className="home">

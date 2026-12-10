@@ -1,3 +1,4 @@
+//Results screen
 import { useState } from 'react';
 import { Choice, CATEGORIES, MEASURES, Logo, PersonMark } from './Bits.jsx';
 import MapView from './MapView.jsx';
@@ -37,7 +38,7 @@ function PlaceCard({ place, rank, measure, active, onSelect }) {
   );
 }
 
-// The whole results screen: header, filters, ranked list, map (UC-02, UC-03).
+// The whole results screen: header, filters, ranked list, map 
 export default function ResultsView({ form, setField, result, notice, loading, onSearch, onBack }) {
   const [selectedId, setSelectedId] = useState(result.places[0]?.id ?? null);
 
