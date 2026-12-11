@@ -7,7 +7,9 @@
 // Failure:  non-200 with { code: 'ADDRESS_NOT_FOUND', field: 'A'|'B' } | 'SAME_LOCATION'
 //           | 'NO_PLACES' | 'PROVIDER_FAILURE'
 
-const USE_MOCK = 'true'; // npm: VITE_USE_MOCK=true npm run dev
+// Mock data only when started with: VITE_USE_MOCK=true npm run dev
+// (was the string 'true', which stayed truthy even when set to 'false')
+const USE_MOCK = import.meta.env?.VITE_USE_MOCK === 'true';
 const TIMEOUT_MS = 6000; 
 
 const fail = (code, field = null) => Object.assign(new Error(code), { code, field });
