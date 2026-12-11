@@ -1,20 +1,108 @@
 //Home screen
+import { useEffect, useId, useState } from 'react';
 import { Choice, CATEGORIES, MEASURES, Logo, PersonMark } from './Bits.jsx';
+import { fetchSuggestions, SUGGEST_MIN_CHARS } from '../search.js';
 
+const KIND_LABEL = { city: 'City', address: 'Address', place: 'Place' };
+const DEBOUNCE_MS = 300;
+
+// Text box with a type-ahead dropdown of real US places. Picking one fills the
+// box and marks it verified; free text still works and is checked on search.
 function AddressField({ person, value, onChange, error, disabled }) {
+  const id = useId();
+  const listId = `${id}-list`;
+  const [suggestions, setSuggestions] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [picked, setPicked] = useState('');
+  const verified = picked !== '' && value === picked;
+
+  useEffect(() => {
+    if (value.trim().length < SUGGEST_MIN_CHARS || value === picked) {
+      setSuggestions([]);
+      return undefined;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchSuggestions(value, controller.signal)
+        .then((list) => { setSuggestions(list); setActive(-1); })
+        .catch(() => {}); // aborted: a newer keystroke took over
+    }, DEBOUNCE_MS);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [value, picked]);
+
+  const showList = open && !disabled && suggestions.length > 0;
+
+  function pick(s) {
+    setPicked(s.label);
+    onChange(s.label);
+    setSuggestions([]);
+    setOpen(false);
+  }
+
+  function onKeyDown(e) {
+    if (!showList) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive((i) => (i + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+    } else if (e.key === 'Enter' && active >= 0) {
+      e.preventDefault(); // choose the suggestion instead of submitting the form
+      pick(suggestions[active]);
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  }
+
   return (
-    <label className="address-field">
-      <span className="field-title"><PersonMark person={person} /> Person {person}</span>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Enter an address, landmark or city"
-        autoComplete="off"
-        disabled={disabled}
-        aria-invalid={Boolean(error)}
-      />
+    <div className="address-field">
+      <label className="field-title" htmlFor={id}><PersonMark person={person} /> Person {person}</label>
+      <div className="address-box">
+        <input
+          id={id}
+          value={value}
+          onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKeyDown}
+          placeholder="Enter an address, landmark or city"
+          autoComplete="off"
+          disabled={disabled}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showList}
+          aria-controls={listId}
+          aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
+          aria-invalid={Boolean(error)}
+          className={verified ? 'verified' : ''}
+        />
+        {verified && <span className="verified-mark" title="Matched a real place">✓</span>}
+        <ul id={listId} role="listbox" className="suggestions" hidden={!showList} aria-label={`Suggestions for Person ${person}`}>
+          {suggestions.map((s, i) => (
+            <li
+              key={s.label}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              className={i === active ? 'active' : ''}
+              onMouseDown={(e) => e.preventDefault()} // keep focus so blur doesn't close first
+              onMouseEnter={() => setActive(i)}
+              onClick={() => pick(s)}
+            >
+              <span className="suggestion-text">
+                {s.detail && <b>{s.detail}</b>}
+                <span className="suggestion-label">{s.label}</span>
+              </span>
+              <span className="suggestion-kind">{KIND_LABEL[s.kind] ?? 'Place'}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {verified && <small className="verified-note">Matched a real place</small>}
       {error && <small role="alert">{error}</small>}
-    </label>
+    </div>
   );
 }
 

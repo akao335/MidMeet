@@ -43,6 +43,44 @@ export async function searchPlaces(params) {
   return { starts: data.starts ?? {}, places };
 }
 
+// POST /api/suggest { text } -> [{ label, kind: 'address'|'city'|'place' }]
+// Any failure resolves to [] so typing is never blocked by the dropdown.
+export const SUGGEST_MIN_CHARS = 3;
+export async function fetchSuggestions(text, signal) {
+  const q = text.trim();
+  if (q.length < SUGGEST_MIN_CHARS) return [];
+  if (USE_MOCK) return mockSuggest(q);
+  try {
+    const response = await fetch('/api/suggest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: q }),
+      signal,
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data?.suggestions) ? data.suggestions : [];
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err; // a newer keystroke replaced this one
+    return [];
+  }
+}
+
+const MOCK_SUGGESTIONS = [
+  { label: 'Springfield, Illinois', kind: 'city' },
+  { label: 'Springfield, Missouri', kind: 'city' },
+  { label: 'Springfield, Massachusetts', kind: 'city' },
+  { label: 'Plano, Texas', kind: 'city' },
+  { label: 'Dallas, Texas', kind: 'city' },
+  { label: 'Fort Worth, Texas', kind: 'city' },
+  { label: '800 W Campbell Road, Richardson, Texas 75080', kind: 'address' },
+];
+async function mockSuggest(q) {
+  await new Promise((r) => setTimeout(r, 150));
+  const needle = q.toLowerCase();
+  return MOCK_SUGGESTIONS.filter((s) => s.label.toLowerCase().includes(needle)).slice(0, 5);
+}
+
 
 
 // ---- sample data, used only with VITE_USE_MOCK=true ----------------------

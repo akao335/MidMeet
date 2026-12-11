@@ -1,5 +1,6 @@
 // Component 1: the ONLY file that talks to OpenStreetMap services.
 //   geocode(address)                     -> {lat,lng} | null when not found
+//   suggest(text)                        -> [{label, kind}] type-ahead matches (Photon)
 //   findPlaces(center, radiusMiles, cat) -> [{id,name,address,category,lat,lng}]
 //   driveTimes(starts{a,b}, places)      -> [{a:{minutes,miles}, b:{minutes,miles}}]
 //
@@ -46,6 +47,53 @@ export async function geocode(address) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
   const { lat, lon } = rows[0];
   return { lat: Number(lat), lng: Number(lon) };
+}
+
+// Search-as-you-type suggestions. Nominatim's policy forbids autocomplete on
+// its public server, so this uses Photon (also OpenStreetMap data, built for
+// type-ahead). Returns up to 5 US matches as [{label, kind, detail?}], kind
+// being 'address' | 'city' | 'place'; detail is a named place at an address
+// (e.g. "Dallas Love Field"), shown beside the label but not put in the box.
+// Throws on network/HTTP failure.
+const PHOTON = 'https://photon.komoot.io/api/';
+const CITY_VALUES = new Set(['city', 'town', 'village', 'hamlet']);
+const MAX_SUGGESTIONS = 5;
+
+export function suggestionLabel(p) {
+  const kind = p.housenumber && p.street ? 'address'
+    : (p.osm_key === 'place' && CITY_VALUES.has(p.osm_value)) || p.type === 'city' ? 'city'
+    : 'place';
+  const first = kind === 'address' ? `${p.housenumber} ${p.street}` : p.name || p.street;
+  if (!first || !p.state) return null;
+  // A town's "city" field is often its township, so cities are just "Name, State".
+  if (kind === 'city') return { label: `${first}, ${p.state}`, kind };
+  const parts = [first];
+  if (p.city && p.city !== first) parts.push(p.city);
+  parts.push(p.postcode ? `${p.state} ${p.postcode}` : p.state);
+  const s = { label: parts.join(', '), kind };
+  if (kind === 'address' && p.name) s.detail = p.name;
+  return s;
+}
+
+export async function suggest(text, { timeoutMs = 3000 } = {}) {
+  const params = new URLSearchParams({ q: text, limit: '15', lang: 'en' });
+  const res = await fetch(`${PHOTON}?${params}`, { headers: HEADERS, signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`http ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data?.features)) throw new Error('unexpected photon response');
+
+  const seen = new Set();
+  const out = [];
+  for (const f of data.features) {
+    const p = f?.properties ?? {};
+    if (p.countrycode !== 'US') continue;
+    const s = suggestionLabel(p);
+    if (!s || seen.has(s.label)) continue;
+    seen.add(s.label);
+    out.push(s);
+    if (out.length === MAX_SUGGESTIONS) break;
+  }
+  return out;
 }
 
 // Named places of `category` inside a box ~radiusMiles around center.
