@@ -17,6 +17,10 @@ This repository currently holds:
 - our P1 deliverable (proposal and requirements).
 The full document is in `docs/P1/`.
 - our P2 deliverable (analysis and high-level design) The full document is in 'docs/p2'.
+- our P3 deliverable is in 'docs/p3'.
+
+## Presentation video Link
+[MidMeet Presentation Video](https://cometmail-my.sharepoint.com/:v:/r/personal/ayk230001_utdallas_edu/_layouts/15/stream.aspx?id=%2Fpersonal%2Fayk230001_utdallas_edu%2FDocuments%2FMidMeet%20Presentation.mp4&share=cQqdhhViSwiCSbprdnFT6WNxEgUDEHoSdOmxAIWzcLqAg7Uu-Q&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0)
 ## How to run
 
 1. npm install
@@ -38,4 +42,4 @@ Tanay Munnangi
 ## AI Usage
 
 Our use of AI tools is logged in section 4.5 of the P1 document
-(`docs/P1/`) and section 10.5 of document P2 ('docs/p2').
+(`docs/P1/`) section 10.5 of document P2 ('docs/p2'), and section 9 of P3 document. 
